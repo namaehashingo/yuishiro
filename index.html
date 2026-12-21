@@ -345,6 +345,12 @@ h1,h2,h3{font-weight:700;line-height:1.3;margin:0;letter-spacing:.02em}
 .c.h .t{color:var(--sub)}
 .c.past{opacity:.38}
 .c.now{box-shadow:0 0 0 3px var(--orange)}
+.mnav{margin-left:auto;display:flex;gap:8px}
+.mnav button{min-height:44px;padding:0 14px;border:1.5px solid var(--blue);border-radius:999px;background:transparent;color:var(--blue);font:700 14px/1 var(--sans);cursor:pointer}
+.mnav button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.mnav button[disabled]{opacity:.3;cursor:default}
+.prep{margin:-10px 0 18px;padding:12px 16px;border:2px dashed var(--blue);font:500 15px/1.7 var(--sans)}
+@media (max-width:520px){.mnav{margin-left:0;width:100%}.mnav button{flex:1}}
 a.c{text-decoration:none}
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 0;padding:0;list-style:none;font:500 14px/1.5 var(--sans);color:var(--sub)}
 .legend i{display:inline-block;width:18px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
@@ -353,8 +359,10 @@ a.c{text-decoration:none}
 </style>
 <section class="band" id="schedule" style="border-top:1px solid var(--line)">
   <div class="wrap">
-    <p class="kick">DECEMBER 2026</p>
-    <div class="schHead"><h2>ユイシロ、12月の予定。</h2><span class="asof">12/22時点</span></div>
+    <p class="kick" id="calKick">DECEMBER 2026</p>
+    <div class="schHead"><h2 id="calTitle">ユイシロ、12月の予定。</h2><span class="asof" id="asof"></span>
+      <div class="mnav"><button type="button" id="prevM">← 前の月</button><button type="button" id="nextM">次の月 →</button></div></div>
+    <p class="prep" id="prep" hidden></p>
     <div class="cal" id="cal"></div>
     <ul class="legend">
       <li><i style="background:var(--blue)"></i>イベント</li>
@@ -468,6 +476,7 @@ a.c{text-decoration:none}
   <p style="margin-top:14px">© 2026 ユイシロ</p>
 </footer>
 
+<script src="yotei.js"></script>
 <script>
 {
 const W='日月火水木金土';
@@ -477,74 +486,78 @@ const T=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
 const key=s=>+s.replace(/-/g,'');
 const dow=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
 
-/* 2026年12月：e=イベント o=通常営業 h=お休み p=調整中 */
-const dec={3:['o'],4:['e','腹ペコ TAN KENTA I'],5:['o'],6:['h','お休み'],7:['o'],10:['e','いちげんさん、いらっしゃい。'],11:['o'],12:['o'],13:['e','何でもない日に'],14:['o'],15:['e','飲んでみようぜ'],17:['e','ザ・感筆展'],18:['e','ザ・感筆展'],19:['o'],20:['p','検討中'],21:['o'],24:['e','インスタントラーメンを食べる会'],25:['e','うしおととらについて語りたい。'],26:['e','来世に期待だい！'],27:['o','営業 15:00〜']};
+/* 予定は yotei.js にあります。ここは表示のしくみです。 */
+const EN=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+const E=予定.slice().sort((a,b)=>key(a.日)-key(b.日));
+const evs=E.filter(v=>v.イベント);
+const endK=v=>key(v.終わり||v.日);
+const ready=new Set(決まった月);
+const openLabel=t=>t==='19:00〜'?'通常営業 19:00〜':'営業 '+t;
+const at=k=>evs.find(v=>key(v.日)<=k&&endK(v)>=k)||E.find(v=>!v.イベント&&key(v.日)===k)||null;
+const md=s=>{const [y,m,d]=s.split('-');return [+m,+d,y]};
+const curYM=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
 
-const evs=[
- {d:'2026-12-04',host:'山本健太 presents',title:'「腹ペコ TAN KENTA I」'},
- {d:'2026-12-10',host:'杉田真吾 × 田中直樹',title:'「いちげんさん、いらっしゃい。」第1回'},
- {d:'2026-12-13',host:'夢猫音楽隊 × 芝居紳士',title:'「何でもない日に」'},
- {d:'2026-12-15',host:'わくさん',title:'「飲んでみようぜ」',tp:'一次会 19:00〜 うまんま（予定）／ 二次会 20:00頃〜 ユイシロ<br>参加費 1,000円（1ドリンク＋おつまみ付き）'},
- {d:'2026-12-17',e:'2026-12-18',host:'たるいえり',title:'「ザ・感筆展」',tp:'両日 18:00〜',desc:'17日は展示とワークショップ。「感筆化する？？会」も予定しています。'},
- {d:'2026-12-24',title:'「インスタントラーメンを食べる会」',tp:'19:00〜<br>参加費 2,500円（2ドリンク付）＋10種類の試食付',note:'定員 限定6名',desc:'10種類を一口ずつ食べ比べて、みんなで投票。ユイシロの第1位を決めます。優勝ラーメンは、1年間ユイシロで常備。参加希望の方は、<a href="https://ig.me/m/yuishiro.yao">InstagramのDM</a>からご連絡ください。'},
- {d:'2026-12-25',host:'佐藤尚 × 杉田真吾 × 田中直樹',title:'「うしおととらについて語りたい。」',tp:'19:00〜<br>参加無料（1ドリンクオーダー制）',desc:'藤田和日郎さんの漫画『うしおととら』。好きな漫画の話を、好きなだけする夜。読んだことがある人も、ない人も。'},
- {d:'2026-12-26',host:'来島きょん子。／潤之介（ウチポケっと.Inc）',title:'「来世に期待だい！〜前世はきっとクレオパトラ〜」',desc:'二人芝居を予定しています。時間など詳細はまた！'},
- {d:'2027-01-06',host:'杉田真吾 × 田中直樹',title:'「いちげんさん、いらっしゃい。」第2回',sub:'テーマ「人生を変えた映画ベスト10」',tp:'19:00開始<br>1,000円（1ドリンク＋いちげんさんへのユイシログッズ付き）',note:'参加資格　ユイシロに初めて来る方'},
- {d:'2027-01-16',e:'2027-01-17',host:'Shu Nakamoto × ユイシロ',title:'ハンドパンの音色と、存在と。',sub:'ハンドパンが居る空間に触れる、二日間。',
-  days:[
-   ['1/16（土）','じっくりと、音と過ごす日。',[['17:00〜','ワークショップ','1,500円（1ドリンク付）'],['19:00〜','ライブ','2,500円（1ドリンク付）'],['','WS＋LIVE セット','3,000円（1ドリンク付）']],'杉田真吾とのコラボレーションも企画中！'],
-   ['1/17（日）','子どもも、大人も、音と遊ぶ日。',[['13:00〜','ワークショップ','1,500円（1ドリンク付）','※小学生以下の追加参加者はドリンク代500円／人。'],['15:00〜','ライブ','大人 2,500円（1ドリンク付）<br>小学生 1,000円（1ドリンク付）<br>未就学児 500円（ドリンク代のみ）'],['','WS＋LIVE セット','3,000円（1ドリンク付）','※一緒に参加する小学生以下の方は、追加のドリンク代500円のみ。']],'例えば、大人1人＋小学生1人でセット参加なら、2人で3,500円！']
-  ],
-  desc:'ドリンクは一律500円。WSは使用台数に限りがあります。定員・予約方法は追ってお知らせします。<br>Shu Nakamoto　Instagram <a href="https://www.instagram.com/shuhandpan/">@shuhandpan</a>'},
- {d:'2027-02-07',host:'池田達郎 × 杉田真吾',title:'「SWEET DETOUR」',desc:'言葉とスイーツの往復書簡。'}
-];
-const pend=[['2026-12-20','営業するかお休みか、検討中。']];
+/* 「◯/◯時点」 */
+{const [m,d]=md(更新日);document.getElementById('asof').textContent=`${m}/${d}時点`;}
 
-/* カレンダー */
-let h='';
-for(let i=0;i<7;i++)h+=`<div class="dw${i?'':' su'}">${W[i]}</div>`;
-const first=new Date(2026,11,1).getDay();
-for(let i=0;i<first;i++)h+='<div class="c" aria-hidden="true"></div>';
-for(let d=1;d<=31;d++){
-  const k=20261200+d,wd=(first+d-1)%7,s=dec[d]||['h','お休み'];
-  const cls=['c',s[0]||'',wd?'':'su',k<T?'past':'',k===T?'now':''].join(' ');
-  const t=s[0]==='o'?(s[1]||'通常営業 19:00〜'):(s[1]||'');
-  const ce=s[0]==='e'?evs.find(v=>key(v.d)<=k&&key(v.e||v.d)>=k):null;
-  h+=ce&&key(ce.e||ce.d)>=T?`<a class="${cls}" href="#ev-${ce.d}" aria-label="12月${d}日 ${ce.title}"><span class="n">${d}</span><span class="t">${t}</span></a>`:`<div class="${cls}"><span class="n">${d}</span><span class="t">${t}</span></div>`;
+/* カレンダー（今月から。決まった月と、イベントがある月へ進める） */
+const navMs=[...new Set([curYM,...決まった月.filter(m=>m>=curYM),...evs.filter(v=>endK(v)>=T).map(v=>v.日.slice(0,7))])].sort();
+let mi=navMs.indexOf(curYM);
+const $=id=>document.getElementById(id);
+function drawCal(){
+  const ym=navMs[mi],[y,m]=ym.split('-').map(Number),rd=ready.has(ym);
+  $('calKick').textContent=`${EN[m-1]} ${y}`;
+  $('calTitle').textContent=`ユイシロ、${m}月の予定。`;
+  $('prep').hidden=rd;
+  if(!rd)$('prep').textContent=`${m}月の営業日は、ただいま準備中です。決まっているイベントだけ載せています。決まりしだい、Instagramでもお知らせします。`;
+  $('prevM').disabled=mi<=0;$('nextM').disabled=mi>=navMs.length-1;
+  let h='';
+  for(let i=0;i<7;i++)h+=`<div class="dw${i?'':' su'}">${W[i]}</div>`;
+  const first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate();
+  for(let i=0;i<first;i++)h+='<div class="c" aria-hidden="true"></div>';
+  for(let d=1;d<=last;d++){
+    const k=y*10000+m*100+d,wd=(first+d-1)%7,v=at(k);
+    const ty=v?(v.イベント?'e':v.営業?'o':v.調整中?'p':''):(rd?'h':'');
+    const t=ty==='e'?(v.短く||v.イベント):ty==='o'?openLabel(v.営業):ty==='p'?(v.短く||v.調整中):ty==='h'?'お休み':'';
+    const cls=['c',ty,wd?'':'su',k<T?'past':'',k===T?'now':''].join(' ');
+    h+=ty==='e'&&endK(v)>=T?`<a class="${cls}" href="#ev-${v.日}" aria-label="${m}月${d}日 ${v.イベント}"><span class="n">${d}</span><span class="t">${t}</span></a>`:`<div class="${cls}"><span class="n">${d}</span><span class="t">${t}</span></div>`;
+  }
+  $('cal').innerHTML=h;
 }
-document.getElementById('cal').innerHTML=h;
+$('prevM').addEventListener('click',()=>{if(mi>0){mi--;drawCal()}});
+$('nextM').addEventListener('click',()=>{if(mi<navMs.length-1){mi++;drawCal()}});
+drawCal();
 
 /* イベント */
-const up=evs.filter(v=>key(v.e||v.d)>=T);
-const md=s=>{const [y,m,d]=s.split('-');return [+m,+d,y]};
-const nxi=up.findIndex(v=>key(v.d)>T);
-document.getElementById('evs').innerHTML=up.length?up.map((v,i)=>{
-  const [m,d,y]=md(v.d),e=v.e?md(v.e):null;
-  const ds=[v.d].concat(v.e?[v.e]:[]).map(x=>{const w=dow(x);return `<span class="${w?'':'su'}">${W[w]}</span>`}).join('');
-  const td=key(v.d)<=T;
-  return `<article class="ev${v.days?' wide':''}" id="ev-${v.d}">${td?'<span class="nx">今日</span>':i===nxi?'<span class="nx">次はこれ</span>':''}
-  <div class="dt"><span class="num">${m}.${d}${e?`<small>–${e[1]}</small>`:''}</span><span class="dws">${ds}</span>${y!=='2026'?`<span class="yr">${y}</span>`:''}</div>
-  ${v.host?`<p class="host">${v.host}</p>`:''}<h3>${v.title}</h3>${v.sub?`<p class="sub">${v.sub}</p>`:''}
-  ${v.tp?`<p class="tp">${v.tp}</p>`:''}${v.note?`<p class="note"><span>${v.note}</span></p>`:''}${v.days?v.days.map(x=>`<div class="dd"><p class="dh">${x[0]}　${x[1]}</p><ul>${x[2].map(r=>`<li><span class="tm">${r[0]}</span><span class="nm">${r[1]}</span><span class="pr">${r[2]}${r[3]?`<small>${r[3]}</small>`:''}</span></li>`).join('')}</ul>${x[3]?`<p class="dn">${x[3]}</p>`:''}</div>`).join(''):''}${v.desc?`<p class="desc">${v.desc}</p>`:''}</article>`;
+const up=evs.filter(v=>endK(v)>=T);
+const nxi=up.findIndex(v=>key(v.日)>T);
+const thisY=String(now.getFullYear());
+$('evs').innerHTML=up.length?up.map((v,i)=>{
+  const [m,d,y]=md(v.日),e=v.終わり?md(v.終わり):null;
+  const ds=[v.日].concat(v.終わり?[v.終わり]:[]).map(x=>{const w=dow(x);return `<span class="${w?'':'su'}">${W[w]}</span>`}).join('');
+  const td=key(v.日)<=T;
+  return `<article class="ev${v.日ごと?' wide':''}" id="ev-${v.日}">${td?'<span class="nx">今日</span>':i===nxi?'<span class="nx">次はこれ</span>':''}
+  <div class="dt"><span class="num">${m}.${d}${e?`<small>–${e[1]}</small>`:''}</span><span class="dws">${ds}</span>${y!==thisY?`<span class="yr">${y}</span>`:''}</div>
+  ${v.主催?`<p class="host">${v.主催}</p>`:''}<h3>${v.イベント}</h3>${v.副題?`<p class="sub">${v.副題}</p>`:''}
+  ${v.時間?`<p class="tp">${v.時間}</p>`:''}${v.札?`<p class="note"><span>${v.札}</span></p>`:''}${v.日ごと?v.日ごと.map(x=>`<div class="dd"><p class="dh">${x[0]}　${x[1]}</p><ul>${x[2].map(r=>`<li><span class="tm">${r[0]}</span><span class="nm">${r[1]}</span><span class="pr">${r[2]}${r[3]?`<small>${r[3]}</small>`:''}</span></li>`).join('')}</ul>${x[3]?`<p class="dn">${x[3]}</p>`:''}</div>`).join(''):''}${v.説明?`<p class="desc">${v.説明}</p>`:''}</article>`;
 }).join(''):'<p>次の予定は、Instagramでお知らせします。</p>';
 
-const pl=pend.filter(p=>key(p[0])>=T);
-if(pl.length){document.getElementById('pendList').innerHTML=pl.map(p=>{const [m,d]=md(p[0]);return `<li><b>${m}/${d}（${W[dow(p[0])]}）</b>${p[1]}</li>`}).join('')}
-else document.getElementById('pend').hidden=true;
+const pl=E.filter(v=>v.調整中&&key(v.日)>=T);
+if(pl.length){$('pendList').innerHTML=pl.map(v=>{const [m,d]=md(v.日);return `<li><b>${m}/${d}（${W[dow(v.日)]}）</b>${v.調整中}</li>`}).join('')}
+else $('pend').hidden=true;
 
 /* 今日と次 */
-const tt=document.getElementById('todayText'),nt=document.getElementById('nextText');
-const nm=now.getMonth()+1,nd=now.getDate(),label=`${nm}/${nd}（${W[now.getDay()]}）`;
-const ev=evs.find(v=>key(v.d)<=T&&key(v.e||v.d)>=T);
-const s=(now.getFullYear()===2026&&nm===12)?(dec[nd]||['h']):null;
-if(ev)tt.innerHTML=`${label}　<b>${ev.title}</b>`;
-else if(s&&s[0]==='o')tt.innerHTML=`${label}　<b>${s[1]||'通常営業 19:00〜'}</b>`;
-else if(s&&s[0]==='h')tt.textContent=`${label}　お休みです`;
-else if(s&&s[0]==='p')tt.textContent=`${label}　調整中です（Instagramでお知らせします）`;
-else document.getElementById('todayLine').hidden=true;
-const nx=evs.find(v=>key(v.d)>T);
-if(nx){const [m,d]=md(nx.d);nt.textContent=`${m}/${d}（${W[dow(nx.d)]}）${nx.title}`;nt.href='#ev-'+nx.d}
-else document.getElementById('nextLine').hidden=true;
+const tt=$('todayText'),nt=$('nextText');
+const label=`${now.getMonth()+1}/${now.getDate()}（${W[now.getDay()]}）`;
+const tv=at(T);
+if(tv&&tv.イベント)tt.innerHTML=`${label}　<b>${tv.イベント}</b>`;
+else if(tv&&tv.営業)tt.innerHTML=`${label}　<b>${openLabel(tv.営業)}</b>`;
+else if(tv&&tv.調整中)tt.textContent=`${label}　調整中です（Instagramでお知らせします）`;
+else if(ready.has(curYM))tt.textContent=`${label}　お休みです`;
+else $('todayLine').hidden=true;
+const nx=evs.find(v=>key(v.日)>T);
+if(nx){const [m,d]=md(nx.日);nt.textContent=`${m}/${d}（${W[dow(nx.日)]}）${nx.イベント}`;nt.href='#ev-'+nx.日}
+else $('nextLine').hidden=true;
 
 /* 住所コピー */
 document.getElementById('copy').addEventListener('click',async()=>{
