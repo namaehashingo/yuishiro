@@ -356,6 +356,8 @@ a.c{text-decoration:none}
 .legend i{display:inline-block;width:18px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
 @media (min-width:700px){.c{min-height:92px}.c .t{display:block}}
 @media (max-width:699px){.c.h::after{content:"休";font:500 13px/1 var(--sans);color:var(--sub)}}
+.c .tx{display:none;font:700 11px/1.2 var(--sans);white-space:nowrap}
+@media (max-width:699px){.c .tx{display:block}}
 </style>
 <section class="band" id="schedule" style="border-top:1px solid var(--line)">
   <div class="wrap">
@@ -366,7 +368,7 @@ a.c{text-decoration:none}
     <div class="cal" id="cal"></div>
     <ul class="legend">
       <li><i style="background:var(--blue)"></i>イベント</li>
-      <li><i style="background:var(--pale)"></i>通常営業 19:00〜</li>
+      <li><i style="background:var(--pale)"></i>通常営業</li>
       <li><i style="outline:2px dashed var(--blue);outline-offset:-2px"></i>調整中</li>
       <li><i style="border:1px solid var(--line)"></i>お休み（不定休・主に火・水・木）</li>
       <li><i style="background:var(--orange);border-radius:50%;width:12px;height:12px"></i>今日</li>
@@ -520,7 +522,8 @@ function drawCal(){
     const ty=v?(v.イベント?'e':v.営業?'o':v.調整中?'p':''):(rd?'h':'');
     const t=ty==='e'?(v.短く||v.イベント):ty==='o'?openLabel(v.営業):ty==='p'?(v.短く||v.調整中):ty==='h'?'お休み':'';
     const cls=['c',ty,wd?'':'su',k<T?'past':'',k===T?'now':''].join(' ');
-    h+=ty==='e'&&endK(v)>=T?`<a class="${cls}" href="#ev-${v.日}" aria-label="${m}月${d}日 ${v.イベント}"><span class="n">${d}</span><span class="t">${t}</span></a>`:`<div class="${cls}"><span class="n">${d}</span><span class="t">${t}</span></div>`;
+    const tx=ty==='o'?`<span class="tx">${v.営業.split('〜')[0]}〜</span>`:'';
+    h+=ty==='e'&&endK(v)>=T?`<a class="${cls}" href="#ev-${v.日}" aria-label="${m}月${d}日 ${v.イベント}"><span class="n">${d}</span><span class="t">${t}</span></a>`:`<div class="${cls}"><span class="n">${d}</span><span class="t">${t}</span>${tx}</div>`;
   }
   $('cal').innerHTML=h;
 }
