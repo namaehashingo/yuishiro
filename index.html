@@ -63,7 +63,14 @@ h1,h2,h3{font-weight:700;line-height:1.3;margin:0;letter-spacing:.02em}
 .today{background:var(--card);border:1px solid var(--line);padding:16px 18px;display:grid;gap:6px;max-width:520px}
 .today p{margin:0;font:500 15px/1.6 var(--sans)}
 .today b{color:var(--blue)}
-.today .lb{display:inline-block;min-width:6.6em;color:var(--sub);font-weight:500}
+.today .wh{font:700 13px/1.4 var(--sans);color:var(--blue);letter-spacing:.06em}
+.today ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.today li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:0 10px;font:500 15px/1.6 var(--sans)}
+.today li .d{color:var(--sub)}
+.today li.now .d{color:var(--sun);font-weight:700}
+.today li.off{color:var(--sub)}
+.today li a{font-weight:700}
+.today .td{color:var(--sun);font-weight:700;margin-right:.5em}
 .facts{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px 22px;font:500 14px/1.6 var(--sans);color:var(--sub)}
 .facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-right:8px;vertical-align:2px}
 .pics{position:relative;padding:18px 0 24px}
@@ -80,8 +87,8 @@ h1,h2,h3{font-weight:700;line-height:1.3;margin:0;letter-spacing:.02em}
       <p class="lead">大阪の、八尾の、河内山本という街に店をはじめました。</p>
       <p class="lead2">芝居、音楽、展示、トーク、インスタントラーメン。</p>
       <div class="today">
-        <p id="todayLine"><span class="lb">今日</span><span id="todayText">予定を読み込んでいます</span></p>
-        <p id="nextLine"><span class="lb">次のイベント</span><a id="nextText" href="#schedule"></a></p>
+        <p class="wh">今週の予定</p>
+        <ul id="weekList"><li>予定を読み込んでいます</li></ul>
       </div>
       <ul class="facts">
         <li>通常営業 19:00〜</li>
@@ -549,18 +556,22 @@ const pl=E.filter(v=>v.調整中&&key(v.日)>=T);
 if(pl.length){$('pendList').innerHTML=pl.map(v=>{const [m,d]=md(v.日);return `<li><b>${m}/${d}（${W[dow(v.日)]}）</b>${v.調整中}</li>`}).join('')}
 else $('pend').hidden=true;
 
-/* 今日と次 */
-const tt=$('todayText'),nt=$('nextText');
-const label=`${now.getMonth()+1}/${now.getDate()}（${W[now.getDay()]}）`;
-const tv=at(T);
-if(tv&&tv.イベント)tt.innerHTML=`${label}　<b>${tv.イベント}</b>`;
-else if(tv&&tv.営業)tt.innerHTML=`${label}　<b>${openLabel(tv.営業)}</b>`;
-else if(tv&&tv.調整中)tt.textContent=`${label}　調整中です（Instagramでお知らせします）`;
-else if(ready.has(curYM))tt.textContent=`${label}　お休みです`;
-else $('todayLine').hidden=true;
-const nx=evs.find(v=>key(v.日)>T);
-if(nx){const [m,d]=md(nx.日);nt.textContent=`${m}/${d}（${W[dow(nx.日)]}）${nx.イベント}`;nt.href='#ev-'+nx.日}
-else $('nextLine').hidden=true;
+/* 今週の予定（今日から7日間） */
+{
+  let w='';
+  for(let i=0;i<7;i++){
+    const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+    const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate(),k=y*10000+m*100+d,v=at(k);
+    let t='',c='';
+    if(v&&v.イベント)t=`<a href="#ev-${v.日}">${v.イベント}</a>`;
+    else if(v&&v.営業)t=openLabel(v.営業);
+    else if(v&&v.調整中)t=v.短く||'調整中';
+    else if(ready.has(`${y}-${pad(m)}`)){t='お休み';c='off'}
+    else continue;
+    w+=`<li class="${[c,i?'':'now'].join(' ').trim()}"><span class="d">${m}/${d}（${W[dt.getDay()]}）</span><span>${i?'':'<span class="td">今日</span>'}${t}</span></li>`;
+  }
+  $('weekList').innerHTML=w||'<li>今週の予定は、Instagramでお知らせします。</li>';
+}
 
 /* 住所コピー */
 document.getElementById('copy').addEventListener('click',async()=>{
