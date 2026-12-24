@@ -11,7 +11,7 @@
 - 公開URL：https://namaehashingo.github.io/yuishiro/
   - GitHub Pages で公開しています。main ブランチの / (root) から、自動で公開されます。
   - main に入ってから1〜2分で反映されます。
-- リポジトリ：https://github.com/namaehashingo/yuishiro（Public）
+- リポジトリ：https://github.com/namaehashingo/yuishiro （Public）
 - 依頼するのは杉田真吾さんです（Instagram @namaehashingo）。やりとりは日本語です。
 
 ## ファイル
